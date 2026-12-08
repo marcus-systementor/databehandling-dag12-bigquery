@@ -1,34 +1,64 @@
 # Dag 12 – Försäljningsdashboard med BigQuery, Python och Streamlit
 
-I dag undersöker du hur en webbshop kan analysera sin försäljningshistorik. Läraren visar hur en riktig BigQuery-fråga körs, hur Python hämtar resultatet och hur det visas i webbläsaren.
+I dag börjar vi med en introduktion till Google BigQuery och fortsätter med en **helt guidad programmeringslabb**. Du ska bygga en dashboard som visar hur en webbshop kan analysera sin försäljningshistorik.
 
-Efter labben ska du kunna förklara vad BigQuery används till, hur analys av historik skiljer sig från det dagliga orderarbetet i MySQL och hur `COUNT`, `SUM` och `GROUP BY` bygger en sammanställning. Du ska också kunna följa datan från Python till en dashboard och ge ett exempel på ett analysbehov i ditt eget projekt.
+**Följ stegen i ordning.** All kod du behöver skriva visas i instruktionerna, och vi förklarar vad den gör och varför den behövs. Du ska alltså inte behöva lista ut ny pandas- eller Streamlit-syntax själv.
 
-> **Vad behöver jag kunna efter labben?**
+## Vad ska du förstå efter lektionen?
+
+- **BigQuery och MySQL:** Vad BigQuery används till och varför analys av historiska data skiljer sig från att registrera beställningar i en operativ databas.
+- **SQL och sammanställning:** Hur `COUNT`, `SUM` och `GROUP BY` kan omvandla många transaktioner till ett mindre antal resultatrader.
+- **Dataflödet:** Hur Python läser data, pandas ordnar och bearbetar dem, och Streamlit visar resultatet i webbläsaren.
+- **Helheten:** Hur samma dashboard kan använda redan sammanställd lokal data eller hämta motsvarande resultat från en molntjänst.
+
+> **Det du inte behöver memorera**
 >
-> Du behöver inte lära dig pandas eller Streamlit utantill. Följ kodexemplen och använd hjälprutorna. Målet är att förstå hur Python kan hämta data från en datakälla, bearbeta resultaten och visa informationen i en webbläsare.
->
-> Vi använder pandas och Streamlit för att göra detta möjligt utan att bygga ett eget webbgränssnitt från grunden. Det räcker att kunna förklara vad biblioteken gör i flödet. De ingår i labben som hjälpverktyg utan egna examinationsmoment.
+> Du behöver inte lära dig pandas-, Streamlit- eller Google Cloud-klientens syntax utantill. De används som verktyg för att förstå flödet från datakälla till visualisering. Du ska däremot kunna förklara vad delarna gör och varför vi använder dem.
 
-Gör **steg 0–5** med lokal JSON. Det är den obligatoriska grundlabben, som du kan göra utan Google-konto. **Steg 6** är frivilligt och för dig som fått tillgång till lärarens BigQuery-dataset. Använd kontrollfrågorna i steg 7 och fortsätt sedan med ditt individuella projekt. Labben har ingen separat inlämning.
+**Steg 0–5 är grundlabben** och genomförs med lokal JSON, utan Google-konto. **Steg 6 är helt frivilligt** och kräver behörighet till lärarens BigQuery-dataset. I steg 7 repeterar du vad du lärt dig och fortsätter sedan med ditt individuella projekt. Labben har ingen separat inlämning. Projektuppgiftens eget dokument styr rapportkraven.
 
 | Steg | Vad du gör | Fil |
 | --- | --- | --- |
-| 0 | Starta Streamlit och kör startkontrollen | [app.py](app.py) |
-| 1 | Jämför transaktioner, grupprader och diagram | [sales_summary.json](data/sales_summary.json), [sales_summary.sql](sales_summary.sql) |
-| 2 | Läs och validera JSON som DataFrame | [data_source.py](data_source.py) |
+| 0 | Skapa en egen kopia, installera paket och starta appen | `README.md`, [app.py](app.py) |
+| 1 | Förstå vad försäljningsdatan innehåller | [sales_summary.json](data/sales_summary.json), [sales_summary.sql](sales_summary.sql) |
+| 2 | Läs JSON och skapa en pandas-DataFrame | [data_source.py](data_source.py) |
 | 3 | Beräkna transaktioner, enheter och omsättning | [analytics.py](analytics.py) |
-| 4–5 | Bygg och kontrollera dashboarden | [app.py](app.py) |
-| 6 | Kör SQL mot BigQuery via Python | [data_source.py](data_source.py), [sales_summary.sql](sales_summary.sql), `.env` |
-| 7 | Tolka ett mönster och koppla till projektet | Din projektrapport |
+| 4 | Bygg nyckeltal, diagram och tabell | [app.py](app.py) |
+| 5 | Kontrollera den färdiga dashboarden | [app.py](app.py) |
+| 6, frivilligt | Hämta samma analysresultat från BigQuery | [data_source.py](data_source.py), `.env` |
+| 7 | Repetera och fortsätt med projektet | Inga nya filer |
+
+---
 
 ## 0. Kom igång
 
-**Vad ska vi göra?** Skapa en egen arbetskopia av GitHub-mallen och öppna appens startsida. Den virtuella miljön håller labbens Pythonpaket samlade.
+### Vad ska vi göra och varför?
 
-**Din uppgift.** Öppna GitHub-template-länken i Omniway. Välj **Use this template → Create a new repository** och skapa ett eget privat repo. Kopiera länken från **Code** i det nya repot. Skriv `git clone` följt av din klonlänk och öppna den klonade mappen i VS Code. Kör sedan kommandona för ditt skal från mappen där `requirements.txt` ligger. Använd Python 3.11 eller senare.
+Du ska skapa ett eget repository från lärarens GitHub-template, installera de Pythonpaket labben behöver och öppna Streamlit-appen i webbläsaren.
 
-**Kodexempel · Windows med Git Bash**
+En **virtuell miljö** (`.venv`) håller labbens paket separerade från dina andra Pythonprojekt. En lokal **`.env`-fil** innehåller inställningar, till exempel vilken datakälla appen ska använda. Git ignorerar din `.env`-fil; den ska inte publiceras.
+
+### 0A. Skapa och öppna ditt repository
+
+1. Öppna länken till GitHub-mallen i Omniway.
+2. Klicka på **Use this template → Create a new repository**. Skapa ett eget repository, gärna privat.
+3. Öppna ditt nya repository, klicka på **Code** och kopiera klonlänken.
+4. Öppna din terminal. Kör `git clone` följt av **din egen** klonlänk (inte lärarens mallänk).
+5. Öppna den klonade mappen i VS Code och öppna en terminal **i mappen där `requirements.txt` ligger**.
+
+Exempel på hur kloningen ser ut (ersätt adressen med din riktiga klonlänk):
+
+```bash
+git clone https://github.com/YOUR-USERNAME/YOUR-REPOSITORY.git
+```
+
+Använd Python **3.11 eller senare**.
+
+### 0B. Skapa miljön och installera paketen
+
+Välj **det alternativ som motsvarar din dator och terminal**. Kör kommandona uppifrån och ned och låt varje kommando bli färdigt innan du går vidare.
+
+**Windows – Git Bash**
 
 ```bash
 python --version
@@ -36,24 +66,9 @@ python -m venv .venv
 source .venv/Scripts/activate
 python -m pip install -r requirements.txt
 cp .env.example .env
-python -m streamlit run app.py
 ```
 
-<details>
-<summary>Behöver du hjälp? Kommandon för macOS och PowerShell</summary>
-
-**macOS · Terminal**
-
-```bash
-python3 --version
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-cp .env.example .env
-python -m streamlit run app.py
-```
-
-**Windows · PowerShell**
+**Windows – PowerShell**
 
 ```powershell
 python --version
@@ -61,336 +76,645 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 Copy-Item .env.example .env
+```
+
+Om PowerShell blockerar aktivering kan du fortsätta utan att aktivera miljön. Använd `.\.venv\Scripts\python.exe` i stället för `python` i alla följande Pythonkommandon. Installera då till exempel med:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+**macOS – Terminal (zsh/bash)**
+
+```bash
+python3 --version
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+cp .env.example .env
+```
+
+**Vad betyder kommandona?**
+
+| Kommando | Varför kör vi det? |
+| --- | --- |
+| `python --version` / `python3 --version` | Kontrollerar att Python är installerat. |
+| `python -m venv .venv` | Skapar en isolerad miljö för labbens paket. |
+| `source .../activate` / `Activate.ps1` | Aktiverar miljön i terminalen. |
+| `python -m pip install -r requirements.txt` | Installerar pandas, Streamlit, BigQuery-klienten, pytest med mera från projektets beroendefil. |
+| `cp ...` / `Copy-Item ...` | Skapar din privata `.env` från exempelfilen. |
+
+I VS Code kan du vid behov välja rätt miljö via **Python: Select Interpreter** och peka på `.venv`.
+
+Öppna `.env` och kontrollera att följande står där:
+
+```dotenv
+DATA_SOURCE=local
+```
+
+Det betyder att vi börjar med data från en lokal fil. **Du behöver inte konfigurera Google Cloud nu.**
+
+### 0C. Starta appen
+
+Kör i samma terminal (med miljön aktiverad):
+
+```bash
 python -m streamlit run app.py
 ```
 
-Om PowerShell blockerar aktiveringen använder du `.\.venv\Scripts\python.exe` istället för `python` i de efterföljande Pythonkommandona. Välj samma tolk under **Python: Select Interpreter** i VS Code.
+Öppna [http://localhost:8501](http://localhost:8501) om webbläsaren inte startas automatiskt.
 
-</details>
+Du ska se **Försäljningsdashboard**, **Datakälla: Lokal JSON** och ett meddelande om att steg 2 ännu inte är färdigt. **Detta är förväntat.** Startkoden innehåller avsiktligt platshållare som du kommer att ersätta.
 
-**Kontrollera resultatet.** På [localhost:8501](http://localhost:8501) ser du rubriken **Försäljningsdashboard**, källan **Lokal JSON** och en uppmaning att fylla i steg 2. Avsluta servern med **Ctrl+C** eller använd en andra terminal med samma Pythonmiljö för kontrollkommandot.
+Kommandot betyder: `python` startar Python, `-m streamlit` kör paketet Streamlit som en Pythonmodul och `run app.py` anger vilken fil som innehåller webbappen. Streamlit startar då en lokal webbserver som du öppnar i webbläsaren.
+
+Starta en **andra terminal** i samma projektmapp och aktivera samma `.venv` om du vill köra tester medan appen är igång. Du kan också stoppa servern med **Ctrl+C** och använda samma terminal.
 
 ```bash
 python -m pytest
 ```
 
-Från start ska du få **3 passed, 3 skipped**. Ett hoppat test väntar på att du ska fylla i ett steg. Testerna finns som kontroll av koden du bygger.
+Förväntat resultat från start:
 
-## 1. Förstå datakällan
+```text
+3 passed, 3 skipped
+```
 
-**Vad ska vi göra?** Följ samma försäljning från enskilda transaktioner till dashboarden. MySQL i webbshoppen registrerar order och uppdaterar status. BigQuery kan analysera en kopia av försäljningshistoriken för exempelvis sortiments- och inköpsbeslut. Vi använder 480 syntetiska transaktioner från 2025 för att lätt kunna förstå och kontrollera flödet. BigQuery är byggt för betydligt större analysbehov.
+`passed` betyder att testet lyckades. `skipped` betyder att ett test väntar på att du ska implementera ett kommande steg. Vi använder testerna som kontrollpunkter, inte som en extra koduppgift.
 
-| Fält i `sales` | Betydelse |
+**Koppling till helheten:** Appen är startad. I nästa steg undersöker vi datan innan vi låter Python läsa in den.
+
+---
+
+## 1. Förstå datakällan – inga kodändringar
+
+### Vad ska vi göra och varför?
+
+Vi vill förstå **vilken data** som ligger bakom den färdiga dashboarden.
+
+Föreställ dig en webshop: **MySQL** kan registrera nya beställningar och uppdatera deras status (operativt arbete). **BigQuery** kan analysera en kopia av försäljningshistoriken för att hitta trender och ge beslutsunderlag.
+
+I vårt undervisningsexempel finns **480 syntetiska försäljningstransaktioner från 2025**. En SQL-fråga har redan grupperat dem efter **månad och produktkategori**. Resultatet är **36 rader**: 12 månader × 3 kategorier. Den lokala JSON-filen är en sparad kopia av samma sammanställda resultat.
+
+### Undersök vilka fält som finns
+
+Öppna [data/sales_summary.json](data/sales_summary.json) i VS Code. Det är en JSON-lista. Varje objekt har följande fält:
+
+| Field | Betydelse |
 | --- | --- |
-| `sale_id` | Försäljningens ID |
-| `sale_date` | Försäljningsdatum |
+| `month` | Månad, till exempel `2025-01` |
 | `category` | Produktkategori |
-| `product_name` | Produktens namn |
-| `quantity` | Antal sålda enheter i transaktionen |
-| `unit_price` | Pris per enhet i SEK |
-| `total_sales` | Transaktionens omsättning i SEK |
+| `sale_count` | Antal transaktioner i den gruppen |
+| `units_sold` | Totalt antal sålda enheter i gruppen |
+| `revenue` | Gruppens totala omsättning i SEK |
 
-**Kodexempel.** BigQuery delar upp transaktionerna efter månad och kategori med `GROUP BY`. `COUNT(*)` räknar transaktioner. `SUM(quantity)` summerar enheter och `SUM(total_sales)` summerar omsättning. Titta på motsvarande rader i [SQL-frågan](sales_summary.sql#L4-L8).
+I BigQuery kommer grupperingen från en större källtabell, `sales`, med ett `row` per transaktion. Där finns bland annat `sale_id`, `sale_date`, `category`, `product_name`, `quantity`, `unit_price` och `total_sales`.
 
-| Nivå | Vad som finns där |
-| --- | --- |
-| Källtabellen | 480 transaktioner. En transaktion kan omfatta flera enheter. |
-| SQL-resultatet och JSON-filen | 36 rader. Varje rad sammanfattar en månad och en kategori. |
-| Dashboarden | Månadsdiagrammet sammanfattar kategorierna för varje månad. Kategoridiagrammet sammanfattar månaderna för varje kategori. Tabellen visar de 36 gruppraderna. |
+SQL-frågan i [sales_summary.sql](sales_summary.sql) använder:
 
-**Din uppgift.** Öppna [sales_summary.json](data/sales_summary.json) och läs första objektet. Hitta de andra raderna med samma månad.
+- `GROUP BY month, category` för att skapa en grupp per månad och kategori.
+- `COUNT(*)` för att räkna transaktionerna inom varje grupp.
+- `SUM(quantity)` för att summera antal sålda enheter.
+- `SUM(total_sales)` för att summera omsättningen.
 
-**Kontrollera resultatet.** `2025-01` och `Accessories` har **20 transaktioner**, **48 enheter** och **26 852 SEK**. Hela januari har tre kategorirader som tillsammans ger **87 800 SEK**.
+**Du behöver inte skriva BigQuery-frågan.** Du ska förstå vad den gör och känna igen de grundläggande SQL-begreppen.
 
-**Lokalt** · Lokal JSON → Python → pandas → Streamlit → Webbläsare
+### Kontrollera resultatet
 
-**I molnet** · Google BigQuery → SQL-fråga → Pythons SDK → pandas → Streamlit → Webbläsare
+Leta upp objektet för `2025-01` och `Accessories`. Det ska visa:
+
+- **20** transaktioner (`sale_count`).
+- **48** sålda enheter (`units_sold`).
+- **26 852 SEK** i omsättning (`revenue`).
+
+Januari har totalt **tre** kategorirader och **87 800 SEK** i omsättning. Det innebär att en diagramstapel för januari måste summera tre JSON-rader.
+
+### Så hänger datakällorna ihop
+
+```text
+Grundlabben:   Lokal JSON (36 grupprader) ──→ Python ──→ pandas ──→ Streamlit ──→ Webbläsare
+
+Molnvarianten: BigQuery (SQL ger 36 rader) ──→ Python ──→ pandas ──→ Streamlit ──→ Webbläsare
+```
 
 <details>
-<summary>Behöver du hjälp? Vad summerar SQL respektive pandas?</summary>
+<summary>Fördjupning: Varför summerar både SQL och pandas?</summary>
 
-I molnläget kör BigQuery SQL och Python hämtar de 36 färdiga gruppraderna. Den lokala filen innehåller en export av samma resultat. pandas gör raderna till en tabell och summerar dem på andra nivåer när en vy behöver det. Månadsdiagrammet behöver exempelvis **en stapel per månad** och lägger därför ihop kategorierna. SQL-grupperingen per månad **och** kategori görs redan i BigQuery. Streamlit ritar diagrammen och visar tabellen.
+BigQuery använder SQL för att sammanfatta 480 transaktioner till 36 rader (per månad **och** kategori). Dashboardens månadsdiagram behöver sedan **en stapel per månad**, alltså tolv värden. pandas lägger därför ihop de tre kategoriraderna för varje månad. Kategoridiagrammet summerar i stället över månaderna för varje kategori. Streamlit visar resultatet.
 
 </details>
 
-## 2. Läs och strukturera data
+**Koppling till helheten:** Vi har nu förstått vad som ska läsas in. Nästa steg gör JSON-objekten till en `DataFrame` som Python kan bearbeta.
 
-**Vad ska vi göra?** Läsa JSON-raderna och ge appen en pandas-DataFrame. En DataFrame är en tabell i Python som appen sedan kan gruppera och summera.
+---
 
-**Kodexempel.** `pd.DataFrame.from_records(records, columns=COLUMNS)` bygger tabellen av en lista där varje dictionary blir en rad. `COLUMNS` håller samma kolumnnamn och ordning för båda datakällorna.
+## 2. Läs JSON-data och skapa en DataFrame
 
-**Din uppgift.** Ersätt de två `raise LabStep(...)` för steg 2 i [data_source.py](data_source.py). Låt `load_local(path)` läsa raderna med `read_local_records(path)` och lämna dem till `to_sales_frame(records)`. I `to_sales_frame` kontrollerar du fält, bygger en DataFrame och returnerar den med normaliserade datatyper.
+### Vad ska vi göra?
 
-**Kontrollera resultatet.** `python -m pytest` ska visa **5 passed, 1 skipped**. Här kan du se de första raderna.
+Läsa de **36 JSON-raderna** och omvandla dem till en tabell i pandas, en så kallad `DataFrame`.
+
+### Varför gör vi detta?
+
+JSON är ett textformat för att lagra och överföra data. Den färdiga funktionen `read_local_records(path)` läser JSON-filen och ger oss en Pythonlista med `dictionaries`. Varje `dictionary` representerar en rad med namngivna värden, exempelvis `month` och `revenue`.
+
+En `DataFrame` är pandas tabellstruktur: den har `rows` och `columns`, ungefär som ett SQL-resultat. Den gör det lätt att kontrollera, gruppera och summera datan. I filen finns pandas redan importerat som `pd`.
+
+Vi ska implementera **två funktioner** i [data_source.py](data_source.py):
+
+1. `to_sales_frame(records)` – kontrollerar raderna och bygger tabellen.
+2. `load_local(path)` – läser JSON-filen och skickar vidare innehållet till den första funktionen.
+
+### 2A. Implementera `to_sales_frame(records)`
+
+**Öppna rätt plats:** Öppna `data_source.py` och sök efter `def to_sales_frame(`. Ersätt **hela den funktionen**, inklusive `raise LabStep(...)`, med följande kod. Låt övriga funktioner och importer vara kvar.
+
+```python
+def to_sales_frame(records: list[dict]) -> pd.DataFrame:
+    validate_sales_rows(records)
+
+    frame = pd.DataFrame.from_records(
+        records,
+        columns=COLUMNS,
+    )
+
+    return normalize_sales_types(frame)
+```
+
+**Förstå koden:**
+
+| Kod | Vad händer och varför? |
+| --- | --- |
+| `records` | Är listan med dictionaries som funktionen får från datakällan. |
+| `validate_sales_rows(records)` | Kontrollerar att listan inte är tom och att varje rad har alla förväntade fält. Ett saknat fält ger ett begripligt fel med radnummer. |
+| `pd.DataFrame.from_records(...)` | Skapar en tabell där varje dictionary blir en rad. |
+| `columns=COLUMNS` | Väljer kolumnerna i rätt ordning. `COLUMNS` finns redan i filen och innehåller `month`, `category`, `sale_count`, `units_sold` och `revenue`. |
+| `normalize_sales_types(frame)` | Kontrollerar månad, kategori och numeriska värden samt gör sifferkolumnerna användbara för beräkningar. |
+| `return ...` | Skickar tillbaka den kontrollerade DataFrame-tabellen till den kod som anropade funktionen. |
+
+**Varför validerar vi först?** Om något JSON-objekt saknar ett förväntat fält vill vi få ett tydligt fel direkt, i stället för att bära med oss ofullständiga rader till diagrammen.
+
+### 2B. Implementera `load_local(path)`
+
+**Öppna rätt plats:** I samma fil, hitta `def load_local(` och ersätt **hela den funktionen**, inklusive dess `raise LabStep(...)`, med:
+
+```python
+def load_local(path: Path = LOCAL_DATA) -> pd.DataFrame:
+    records = read_local_records(path)
+    return to_sales_frame(records)
+```
+
+**Förstå koden:**
+
+- `path` är sökvägen till datafilen. Standardvärdet `LOCAL_DATA` pekar redan på `data/sales_summary.json`.
+- `read_local_records(path)` läser filen och gör om JSON-innehållet till en lista med dictionaries.
+- `records = ...` sparar listan i variabeln `records`.
+- `to_sales_frame(records)` anropar funktionen du just skrev och gör listan till en kontrollerad DataFrame.
+- `return` lämnar den färdiga tabellen vidare till applikationen.
+
+**Funktionerna samarbetar:** `load_local()` sköter filinläsningen medan `to_sales_frame()` ansvarar för att datan får rätt form.
+
+### Kontrollera resultatet
+
+Spara `data_source.py`. Kör sedan:
+
+```bash
+python -m pytest
+```
+
+Förväntat resultat:
+
+```text
+5 passed, 1 skipped
+```
+
+De nya testerna kontrollerar bland annat att JSON-raderna valideras och att funktionen returnerar rätt kolumner. Det sista testet hoppas över eftersom vi inte har implementerat nyckeltalen ännu.
+
+Vill du **se tabellen** i terminalen, kör:
 
 ```bash
 python -c "from data_source import load_local; print(load_local().head().to_string(index=False))"
 ```
 
-Varje rad ska ha månad, kategori, transaktioner, enheter och omsättning.
+Nu visas de fem första raderna med kolumnerna `month`, `category`, `sale_count`, `units_sold` och `revenue`. Första raden ska visa januari, `Accessories`, 20 transaktioner, 48 enheter och 26 852 SEK.
 
-<details>
-<summary>Behöver du hjälp? Fyll i funktionerna i data_source.py</summary>
+Om något inte fungerar: kontrollera att du ersatte **båda** funktionerna, att deras namn är oförändrade och att `return` har fyra mellanslags indrag inne i respektive funktion.
 
-Bygg först om `to_sales_frame(records)`. Lägg följande tre rader i funktionen.
+**Koppling till helheten:** **JSON → Pythonlista → pandas-DataFrame.** Vi har data i tabellform. Nu ska vi använda den för att beräkna tre nyckeltal.
 
-```python
-validate_sales_rows(records)
-frame = pd.DataFrame.from_records(records, columns=COLUMNS)
-return normalize_sales_types(frame)
-```
-
-`validate_sales_rows` talar om på vilken rad ett fält saknas. `normalize_sales_types` kontrollerar månad, kategori och tal. I `load_local(path)` sparar du resultatet av `read_local_records(path)` i `records` och returnerar `to_sales_frame(records)`. Behåll funktionsrubrikerna och den färdiga hjälpkoden. Webbläsarens meddelande ska nu leda vidare till steg 3.
-
-</details>
+---
 
 ## 3. Beräkna nyckeltalen
 
-**Vad ska vi göra?** Summera transaktioner, enheter och omsättning över samtliga grupper.
+### Vad ska vi göra och varför?
 
-**Kodexempel.** `int(frame["sale_count"].sum())` summerar antalet transaktioner i alla grupper och ger ett heltal. `len(frame)` skulle räkna gruppraderna och ge 36.
+Vi ska räkna fram de tre totalsummor som ska visas högst upp i dashboarden:
 
-**Din uppgift.** Öppna [analytics.py](analytics.py). Ersätt `raise LabStep(...)` i `sales_metrics(frame)`. Returnera en dictionary med `sale_count`, `units_sold` och `revenue`. Använd `int(...)` för de två antalen och `float(...)` för omsättningen.
+- Antal transaktioner.
+- Antal sålda enheter.
+- Total omsättning.
 
-**Kontrollera resultatet.** `python -m pytest` ska nu visa **6 passed**. Nyckeltalen är **480 transaktioner**, **1 200 enheter** och **1 048 800 SEK**.
+**Viktigt:** DataFrame-tabellen har **36 rader**, men varje rad representerar redan en grupp av transaktioner. Därför skulle `len(frame)` ge **36**, inte **480**. Vi måste summera kolumnen `sale_count` för att få det totala antalet transaktioner.
 
-<details>
-<summary>Behöver du hjälp? Börja med det första nyckeltalet</summary>
+### Öppna rätt fil och funktion
 
-Behåll rubriken `def sales_metrics(...)` och komplettera dess `return`. Byt ut `...` mot den summerade kolumnen för sålda enheter respektive omsättning innan du kör.
+Öppna [analytics.py](analytics.py). Sök efter `def sales_metrics(`. Ersätt **hela funktionen**, inklusive dess `raise LabStep(...)`, med:
 
 ```python
-return {
-    "sale_count": int(frame["sale_count"].sum()),
-    "units_sold": ...,
-    "revenue": ...,
-}
+def sales_metrics(frame: pd.DataFrame) -> dict[str, int | float]:
+    return {
+        "sale_count": int(frame["sale_count"].sum()),
+        "units_sold": int(frame["units_sold"].sum()),
+        "revenue": float(frame["revenue"].sum()),
+    }
 ```
 
-Om kontrollen ger fel värde, jämför ditt kolumnnamn med [JSON-filen](data/sales_summary.json). `units_sold` är antalet sålda enheter. `revenue` är summan i SEK.
+Låt filens importer vara kvar.
 
-</details>
+### Förstå koden
 
-## 4. Bygg visualiseringarna i Streamlit
+| Kod | Förklaring |
+| --- | --- |
+| `frame["sale_count"]` | Väljer kolumnen med antal transaktioner per grupp. |
+| `.sum()` | Summerar samtliga värden i den valda kolumnen. |
+| `int(...)` | Omvandlar antalet transaktioner respektive enheter till heltal. |
+| `frame["units_sold"].sum()` | Lägger ihop antalet sålda enheter över alla grupper. |
+| `frame["revenue"].sum()` | Lägger ihop omsättningen från alla grupper. |
+| `float(...)` | Gör totalsumman till ett numeriskt värde som kan innehålla decimaler. |
+| `return { ... }` | Returnerar en dictionary med tre namngivna värden som dashboarden kan läsa. |
 
-SQL-frågan i BigQuery har redan sammanställt de 480 transaktionerna till 36 rader, en för varje kombination av månad och produktkategori. Den lokala JSON-filen innehåller samma resultat. Nu använder vi pandas för att ordna raderna och summera dem ytterligare för diagrammen. Streamlit visar sedan resultatet i webbläsaren.
+Nycklarna `sale_count`, `units_sold` och `revenue` måste stavas exakt så här eftersom `app.py` läser dessa namn.
 
-Streamlit gör Pythonanrop till rubriker, nyckeltal, diagram och tabeller i en webbläsare. Öppna [app.py](app.py). I A tittar du på `main()`. I B–E fyller du i `show_dashboard(frame, totals)`. Ta bort funktionens tillfälliga `st.info(...)` när du börjar B. Spara och välj **Rerun** i webbläsaren för att se en ändring.
+### Kontrollera resultatet
 
-### A. Visa rubrik och beskrivning
+Spara filen och kör:
 
-**Vad ska vi göra?** Orientera den som öppnar dashboarden. Den här koden finns redan i `main()`.
+```bash
+python -m pytest
+```
+
+Förväntat resultat:
+
+```text
+6 passed
+```
+
+Testerna förväntar sig **480 transaktioner**, **1 200 sålda enheter** och **1 048 800 SEK**. Nu är datainläsning och beräkningar klara. Appen kommer fortfarande att visa ett informationsmeddelande tills vi bygger visualiseringarna i steg 4.
+
+**Koppling till helheten:** pandas har läst datan och räknat fram totalsummorna. Nu ska Streamlit visa dessa värden i webbläsaren.
+
+---
+
+## 4. Bygg dashboarden i Streamlit
+
+### Vad ska vi göra och varför?
+
+Vi ska bygga **tre nyckeltal, två diagram och en tabell**. Streamlit skapar webbkomponenter från Pythonkod. Det betyder att vi kan visa datan i webbläsaren utan att först bygga ett eget gränssnitt med HTML, CSS och JavaScript.
+
+pandas gör beräkningarna; Streamlit visar dem.
+
+### Öppna rätt fil
+
+Öppna [app.py](app.py). Här finns två viktiga funktioner:
+
+- `main()` är redan färdig och sköter inställningar, datainläsning och anropen till de andra funktionerna.
+- `show_dashboard(frame, totals)` är den funktion **du ska bygga**. Den får `frame` (tabellen från steg 2) och `totals` (dictionaryn från steg 3) från `main()`.
+
+I `show_dashboard()` finns TODO-kommentarer och ett tillfälligt `st.info(...)`. **Ersätt bara `st.info(...)` när du börjar steg 4B.** Behåll funktionsrubriken och gärna TODO-kommentarerna.
+
+**Viktigt om indrag:** Kodblocken i 4B–4E visas med fyra mellanslag i början eftersom de ska ligga **inne i** `show_dashboard()`. Raderna inne i ett `with`-block har ytterligare fyra mellanslag. Kopiera inte in samma kod flera gånger; varje del fortsätter där den föregående slutade.
+
+### 4A. Läs den befintliga rubriken i `main()`
+
+Hitta de här raderna i `main()` – de finns redan och ska **inte** skrivas om:
 
 ```python
 st.title("Försäljningsdashboard")
 st.caption("Webbshoppens försäljning per månad och produktkategori.")
 ```
 
-**Din uppgift och kontroll.** Hitta de två anropen och se hur de visas på startsidan. Kontrollera också raden där appen anger datakälla.
+**Förstå koden:** `st.title()` visar sidans rubrik. `st.caption()` visar en kort beskrivning under rubriken. Längre ned i `main()` visas också datakällan som **Datakälla: Lokal JSON**. Dessa texter visas redan innan vi har byggt resten av dashboarden.
 
-<details>
-<summary>Behöver du hjälp? Var ligger rubriken?</summary>
+### 4B. Visa de tre nyckeltalen
 
-`st.title` visar sidrubriken och `st.caption` ger en kort förklaring. De ligger ovanför datainläsningen i `main()`. Därför visas rubriken även när startkoden meddelar att ett labbsteg återstår.
+**Vad ska vi göra?** Placera totalsummorna bredvid varandra överst på sidan.
 
-</details>
-
-### B. Visa det första nyckeltalet
-
-**Vad ska vi göra?** Visa tre totalsummor bredvid varandra. `st.columns(3)` skapar tre kolumner. Följande kod visar det första nyckeltalet.
+**Var ska koden ligga?** I `show_dashboard(frame, totals)`: ersätt raden med `st.info(...)` med **hela** blocket nedan. Lämna kvar den befintliga funktionsrubriken.
 
 ```python
-transactions, units, revenue = st.columns(3)
-transactions.metric("Transaktioner", whole_number(totals["sale_count"]))
+    transactions, units, revenue = st.columns(3)
+    transactions.metric("Transaktioner", whole_number(totals["sale_count"]))
+    units.metric("Sålda enheter", whole_number(totals["units_sold"]))
+    revenue.metric("Omsättning", sek(totals["revenue"]))
 ```
 
-**Din uppgift.** Lägg in koden i `show_dashboard`. Återanvänd samma mönster för **Sålda enheter** i `units` och **Omsättning** i `revenue`.
+**Förstå koden:**
 
-**Kontrollera resultatet.** Webbläsaren ska visa **480**, **1 200** och **1 048 800 SEK** under rätt rubriker.
+- `st.columns(3)` skapar tre kolumner och returnerar dem till variablerna `transactions`, `units` och `revenue`.
+- `.metric("Rubrik", värde)` visar ett nyckeltal med en rubrik och ett värde i rätt kolumn.
+- `totals["sale_count"]`, `totals["units_sold"]` och `totals["revenue"]` hämtar de värden du beräknade i steg 3.
+- `whole_number(...)` gör stora heltal lättlästa med mellanrum. `sek(...)` formaterar pengar och lägger till SEK. Båda hjälpfunktionerna finns redan i `app.py`.
 
-<details>
-<summary>Behöver du hjälp? Lägg till de andra två nyckeltalen</summary>
+**Kontrollera:** Spara filen. Streamlit kan uppdatera sidan automatiskt; annars välj **Rerun**. Nu ska du se **480**, **1 200** och **1 048 800 SEK**. Appen saknar ännu diagrammen – det är förväntat.
 
-Lägg raderna efter `transactions.metric(...)`. Hjälpfunktionerna `whole_number` och `sek` finns redan i `app.py` och formaterar värden för visning.
+### 4C. Rita ett månadsdiagram
+
+**Vad ska vi göra?** Visa en stapel för varje månad och räkna ihop omsättningen från månadens tre kategorirader.
+
+**Var ska koden ligga?** Fortfarande i `show_dashboard()`, **direkt efter de tre nyckeltalen**. Lägg till:
 
 ```python
-units.metric("Sålda enheter", whole_number(totals["units_sold"]))
-revenue.metric("Omsättning", sek(totals["revenue"]))
+    by_month = frame.groupby("month", as_index=False)["revenue"].sum()
+    monthly, categories = st.columns(2)
+
+    with monthly:
+        st.subheader("Omsättning per månad")
+        st.bar_chart(by_month, x="month", y="revenue", x_label="Månad", y_label="SEK")
 ```
 
-</details>
+**Förstå koden:**
 
-### C. Visa månadsförsäljning
+- `frame.groupby("month")` grupperar ihop rader med samma månad.
+- `["revenue"].sum()` summerar omsättningen inom varje månad. **36 månad-kategorirader blir 12 månadsrader.**
+- `as_index=False` gör att `month` fortsätter vara en vanlig kolumn som diagrammet kan läsa.
+- `st.columns(2)` skapar en vänster- och en högerkolumn för diagrammen. Vi använder högerkolumnen (`categories`) i nästa steg.
+- `with monthly:` betyder att de indragna Streamlit-komponenterna placeras i vänsterkolumnen. Det är därför indraget är viktigt.
+- `st.subheader(...)` visar en underrubrik och `st.bar_chart(...)` skapar diagrammet.
+- `x="month"` bestämmer vad varje stapel heter, medan `y="revenue"` anger stapelns höjd. `x_label` och `y_label` sätter axelrubrikerna.
 
-**Vad ska vi göra?** Rita en stapel för varje månad och summera omsättningen över kategorierna. `x` väljer kolumnen som namnger staplarna. `y` väljer talet som bestämmer stapelns höjd.
+**Kontrollera:** Spara och uppdatera appen. Du ska se **12 månader**. Januari ska visa **87 800 SEK**. Om du får ett indenteringsfel, jämför särskilt raderna under `with monthly:`.
+
+### 4D. Rita ett kategoridiagram
+
+**Vad ska vi göra?** Jämföra den totala omsättningen per produktkategori över hela året.
+
+**Var ska koden ligga?** Lägg följande **efter månadsdiagrammets `with monthly:`-block**, fortfarande inne i `show_dashboard()`. Det ska inte ligga *inuti* `with monthly:`.
 
 ```python
-by_month = frame.groupby("month", as_index=False)["revenue"].sum()
-monthly, categories = st.columns(2)
+    by_category = frame.groupby("category", as_index=False)["revenue"].sum()
 
-with monthly:
-    st.subheader("Omsättning per månad")
-    st.bar_chart(by_month, x="month", y="revenue", x_label="Månad", y_label="SEK")
+    with categories:
+        st.subheader("Omsättning per produktkategori")
+        st.bar_chart(
+            by_category,
+            x="category",
+            y="revenue",
+            x_label="Produktkategori",
+            y_label="SEK",
+            sort="-revenue",
+        )
 ```
 
-**Din uppgift.** Lägg koden efter nyckeltalen i `show_dashboard`. Lämna kolumnen `categories` för nästa steg.
+**Förstå koden:** Här fungerar `groupby()` som tidigare, men nu grupperar vi på `category` i stället för `month`. Vi får **tre kategorier** i stället för tolv månader. `with categories:` placerar diagrammet i högerkolumnen. `sort="-revenue"` sorterar staplarna med störst omsättning först.
 
-**Kontrollera resultatet.** Diagrammet ska visa tolv månader i datumordning. Januari ska visa **87 800 SEK**.
+**Kontrollera:** Nu ska det finnas två diagram bredvid varandra. Kategorin **Electronics** ska vara störst med **569 700 SEK**. Om diagrammet visar månader i stället, kontrollera att du använder `by_category` och `x="category"`.
 
-<details>
-<summary>Behöver du hjälp? Se vilken data som blir en stapel</summary>
+### 4E. Visa tabellen under diagrammen
 
-`groupby("month")` samlar rader med samma månad. `["revenue"].sum()` lägger ihop kategoriernas omsättning inom månaden och `as_index=False` behåller `month` som en vanlig kolumn. Därför kan `st.bar_chart` använda `x="month"`. `with monthly:` placerar rubriken och diagrammet i vänster kolumn. Raderna i blocket behöver ett extra indrag.
+**Vad ska vi göra?** Visa de 36 ursprungliga sammanställda raderna som diagrammen bygger på.
 
-</details>
-
-### D. Skapa kategoridiagrammet
-
-**Vad ska vi göra?** Visa en stapel per produktkategori, summerad över årets månader. `groupby("category")` samlar rader från samma kategori. `sum()` räknar ihop de radernas omsättning.
+**Var ska koden ligga?** Lägg följande sist i `show_dashboard()`, **efter** `with categories:`. Raderna ska ha fyra mellanslags indrag, alltså inte ligga inuti något `with`-block.
 
 ```python
-by_category = frame.groupby("category", as_index=False)["revenue"].sum()
+    st.subheader("Månad och kategori")
+    st.dataframe(frame.sort_values(["month", "category"]), hide_index=True)
 ```
 
-**Din uppgift.** Lägg till sammanställningen efter månadsdiagrammet. Använd samma `st.bar_chart`-mönster med `x="category"` och `y="revenue"`, den här gången i `with categories:`.
+**Förstå koden:**
 
-**Kontrollera resultatet.** Tre kategorier visas. **Electronics** har högst omsättning med **569 700 SEK**.
+- `st.dataframe(...)` visar en interaktiv tabell i webbläsaren.
+- `sort_values(["month", "category"])` sorterar raderna först efter månad och sedan efter kategori.
+- `hide_index=True` döljer pandas egna radnummer i tabellen.
+- Vi visar `frame`, som fortfarande har **36 rader**. `by_month` och `by_category` är redan vidare sammanställningar för de två diagrammen.
 
-<details>
-<summary>Behöver du hjälp? Komplett kod för kategoridiagrammet</summary>
+**Kontrollera:** Tabellen ska ligga under diagrammen och börja med januari. Om den visas bredvid ett diagram har raderna sannolikt hamnat inne i ett `with`-block.
 
-Lägg följande i `show_dashboard` efter `with monthly:`-blocket. `sort="-revenue"` visar den största omsättningen först.
+### 4F. Jämför hela `show_dashboard()`
+
+När du har gjort 4B–4E kan du jämföra din funktion med hela den färdiga versionen nedan. Det är **samma kod samlad på ett ställe**, inte ytterligare kod som du ska lägga till en gång till.
 
 ```python
-by_category = frame.groupby("category", as_index=False)["revenue"].sum()
-with categories:
-    st.subheader("Omsättning per produktkategori")
-    st.bar_chart(
-        by_category,
-        x="category",
-        y="revenue",
-        x_label="Produktkategori",
-        y_label="SEK",
-        sort="-revenue",
-    )
+def show_dashboard(frame: pd.DataFrame, totals: dict[str, int | float]) -> None:
+    transactions, units, revenue = st.columns(3)
+    transactions.metric("Transaktioner", whole_number(totals["sale_count"]))
+    units.metric("Sålda enheter", whole_number(totals["units_sold"]))
+    revenue.metric("Omsättning", sek(totals["revenue"]))
+
+    by_month = frame.groupby("month", as_index=False)["revenue"].sum()
+    monthly, categories = st.columns(2)
+
+    with monthly:
+        st.subheader("Omsättning per månad")
+        st.bar_chart(by_month, x="month", y="revenue", x_label="Månad", y_label="SEK")
+
+    by_category = frame.groupby("category", as_index=False)["revenue"].sum()
+    with categories:
+        st.subheader("Omsättning per produktkategori")
+        st.bar_chart(
+            by_category,
+            x="category",
+            y="revenue",
+            x_label="Produktkategori",
+            y_label="SEK",
+            sort="-revenue",
+        )
+
+    st.subheader("Månad och kategori")
+    st.dataframe(frame.sort_values(["month", "category"]), hide_index=True)
 ```
 
-Om månader visas på x-axeln, kontrollera att du skickar `by_category` som första argument och skriver `x="category"`. De två `with`-blocken ska börja på samma indragsnivå.
+**Koppling till helheten:** JSON-filen läses av Python, pandas beräknar tabeller och totalsummor, och Streamlit presenterar allt i webbläsaren. Du har nu byggt den visuella delen av dashboarden.
 
-</details>
+---
 
-### E. Visa resultattabellen
+## 5. Starta och kontrollera den färdiga dashboarden
 
-**Vad ska vi göra?** Under diagrammen visar vi de 36 grupprader som diagrammen bygger på.
+### Vad ska vi göra och varför?
 
-```python
-st.subheader("Månad och kategori")
-st.dataframe(frame.sort_values(["month", "category"]), hide_index=True)
-```
+Testa **både** att den underliggande koden fungerar och att dashboarden faktiskt ser rätt ut. Automatiska tester verifierar inläsningen och totalsummorna, men inte att diagrammen visas på rätt plats.
 
-**Din uppgift.** Lägg koden sist i `show_dashboard` på samma indragsnivå som `with`-blocken. Du kan ge kolumnerna svenska rubriker med `.rename(columns={...})`.
+### Kör appen
 
-**Kontrollera resultatet.** Tabellen ska ligga under diagrammen och börja med januari. Jämför en månads stapel med summan av dess kategorirader.
-
-<details>
-<summary>Behöver du hjälp? Vilken DataFrame ska du visa?</summary>
-
-Skicka in `frame` eftersom den har en rad per månad och kategori. `by_month` och `by_category` har redan slagit ihop raderna för sina diagram. `sort_values` sorterar tabellraderna och `hide_index=True` döljer pandas radnummer.
-
-</details>
-
-### F. Starta och kontrollera resultatet
-
-Gör slutkontrollen i [steg 5](#5-starta-och-kontrollera-dashboarden) när de fem delarna är klara.
-
-## 5. Starta och kontrollera dashboarden
-
-**Vad ska vi göra?** Köra färdig lokal dashboard i webbläsaren.
+Spara ändringarna i `data_source.py`, `analytics.py` och `app.py`. Om appen redan körs väljer du **Rerun** i webbläsaren. Annars kör du i projektmappen:
 
 ```bash
 python -m streamlit run app.py
 ```
 
-**Din uppgift och kontroll.** Öppna [localhost:8501](http://localhost:8501). Det ska stå **Lokal JSON** och du ska se tre nyckeltal, två diagram och en tabell. Kör `python -m pytest`. När alla sex tester passerar och komponenterna visas är grundlabben klar.
+Öppna [http://localhost:8501](http://localhost:8501).
 
-<details>
-<summary>Behöver du hjälp? Appen visar fortfarande startmeddelandet</summary>
+**Kontrollera allt detta:**
 
-Kontrollera att rätt `app.py` körs, att koden i steg 2–4 är sparad och att `DATA_SOURCE=local` står i `.env`. Välj **Rerun** eller starta om med **Ctrl+C** och kommandot ovan. Texten på sidan pekar på vilket steg som återstår. Om en tolk saknar paket, se felsökningen längst ned.
+- Datakällan anges som **Lokal JSON**.
+- Tre nyckeltal visas: **480**, **1 200** och **1 048 800 SEK**.
+- Månadsdiagrammet innehåller **12 månader**.
+- Kategoridiagrammet visar **tre kategorier**.
+- Tabellen under diagrammen innehåller **36 rader**.
 
-</details>
+Kör därefter testerna i en andra terminal med samma aktiverade Pythonmiljö, eller stoppa Streamlit med **Ctrl+C** och använd samma terminal:
 
-## 6. Frivilligt · Hämta data direkt från BigQuery
+```bash
+python -m pytest
+```
 
-**Vad ska vi göra?** Skicka den riktiga SQL-frågan från Python. BigQuery sammanställer försäljningen i molnet. Googles officiella SDK hämtar resultatet. pandas och Streamlit tar emot samma slags rader som i det lokala läget. I dag 8 användes SQLAlchemy för att mappa Pythonobjekt till en operativ databas. Här använder vi SDK:n för att skicka ett frågejobb till en molntjänst.
+Förväntat resultat:
 
-**Din uppgift.** Vill du testa att ansluta direkt till lärarens BigQuery-dataset? Skicka ett **privat meddelande till Marcus på Omniway** med e-postadressen till det Google-konto du vill använda. Gör gärna detta i förväg. Om du väntar till onsdagens lektion är det inte säkert att läraren hinner ge dig åtkomst under lektionen.
+```text
+6 passed
+```
 
-Vänta på bekräftelse och välj sedan samma konto vid inloggningen. Du behöver inget eget Google Cloud-projekt. Kontot behöver kunna läsa kursens dataset och köra frågejobb i kursprojektet. Du använder lärarens projekt `systementor-bigquery-lab`, datasetet `course_analytics`, tabellen `sales` och platsen `EU`. Håll adressen borta från GitHub och dela aldrig lösenord, tokens eller filer med inloggningsuppgifter.
+Om appen fortfarande visar ett meddelande om saknade steg: kontrollera att du sparat båda funktionerna i steg 2, funktionen i steg 3 och `show_dashboard()` i steg 4. Säkerställ också att `.env` har `DATA_SOURCE=local` och att du kör rätt `app.py`.
 
-**Kodexempel · inloggning**
+**Grundlabben är färdig när både testerna och dashboarden stämmer.** Du kan gå direkt till steg 7 och sedan fortsätta med ditt individuella projekt. Steg 6 är ett frivilligt extramoment.
+
+---
+
+## 6. Frivilligt – hämta data direkt från BigQuery
+
+**Detta steg är helt frivilligt.** Alla kan genomföra grundlabben med lokal JSON. Du behöver inte göra steg 6 för att kunna förklara dataflödet eller använda dashboarden.
+
+### Vad ska vi göra och varför?
+
+I det lokala läget läser Python ett redan färdigt analysresultat från JSON. I molnläget skickar Python i stället en SQL-fråga till BigQuery, väntar på resultatet och använder **samma DataFrame-konvertering och samma dashboard** som tidigare.
+
+På så vis kan vi se hur en applikation kan hämta riktiga data från en molntjänst utan att bygga om sin presentation.
+
+### 6A. Begär åtkomst
+
+Skicka ett **privat meddelande på Omniway till läraren** med e-postadressen till det Google-konto du vill använda. Gör gärna detta i förväg: om du väntar till onsdagens lektion kanske läraren inte hinner ge dig åtkomst under lektionen. **Vänta på bekräftelse** innan du försöker ansluta.
+
+Du behöver **inte skapa ett eget Google Cloud-projekt**. Kursen använder:
+
+| Resurs | Värde |
+| --- | --- |
+| Project | `systementor-bigquery-lab` |
+| Dataset | `course_analytics` |
+| Table | `sales` |
+| Location | `EU` |
+
+För att köra frågan behöver ditt konto behörighet att läsa datasetet och starta BigQuery-frågejobb i kursprojektet. Läraren hanterar dessa rättigheter.
+
+### 6B. Logga in lokalt
+
+`gcloud` (Google Cloud CLI) är ett **kommandoradsverktyg** för Googles molntjänster. Det är skilt från Pythonbiblioteket `google-cloud-bigquery`, som redan ingår i `requirements.txt`.
+
+Kör:
 
 ```bash
 gcloud --version
 gcloud auth application-default login
 ```
 
-Om `gcloud` saknas finns installationsguiden i dag 11:s HTML-lektion och kompendium. **Application Default Credentials (ADC)** gör ditt Google-konto tillgängligt för Googles Python-SDK. `gcloud init` behövs inte eftersom appen får kursprojektet från `.env`. Välj samma behöriga Google-konto även om du redan har använt `gcloud init`. ADC-filen hör hemma i Googles konfigurationsmapp. Projekt-ID kan stå i `.env`. Inloggningsuppgifter och service account-nycklar ska hållas utanför projektmappen. [Googles guide till lokal ADC](https://docs.cloud.google.com/docs/authentication/set-up-adc-local-dev-environment)
+Om `gcloud` saknas, följ installationsguiden för Google Cloud CLI från den tidigare kursinformationen. När inloggningen öppnas i webbläsaren väljer du **samma Google-konto som läraren gett åtkomst**.
 
-**Kodexempel · klient och frågejobb**
+Kommandot skapar **Application Default Credentials (ADC)**: lokala inloggningsuppgifter som Googles Pythonbibliotek kan använda. Du behöver inte förstå detaljerna eller köra `gcloud init`. Den lokala ADC-filen hör hemma i Googles konfigurationsmapp, **inte** i ditt repository.
 
-```python
-with bigquery.Client(project=settings.project, location=LOCATION) as client:
-    job = client.query(sql, location=LOCATION, job_config=job_config, timeout=30)
-    rows = job.result(timeout=60)
-```
+**Säkerhet:** Publicera aldrig `.env` med hemligheter, tokens, service account-nycklar eller filer med credentials på GitHub. Dela inte sådana filer med läraren heller. Ett projekt-ID i `.env` är däremot inte ett lösenord.
 
-I [data_source.py](data_source.py) finns `load_bigquery(settings)`, där `sql` får tabellnamnet från den validerade konfigurationen. `location=LOCATION` kör jobbet i EU, `job_config` begränsar den debiterbara datamängden till 100 MiB och `job.result()` väntar på svaret. Frågan i [sales_summary.sql](sales_summary.sql) läser data. Streamlits cache återanvänder ett resultat i fem minuter för samma konfiguration. [BigQuery-klienten](https://docs.cloud.google.com/python/docs/reference/bigquery/latest/google.cloud.bigquery.client.Client) · [Streamlits datacache](https://docs.streamlit.io/develop/api-reference/caching-and-state/st.cache_data)
+[Läs mer i Googles guide till lokal ADC](https://docs.cloud.google.com/docs/authentication/set-up-adc-local-dev-environment).
 
-**Din uppgift.** Ersätt `raise LabStep(...)` i `try`-blocket i `load_bigquery`. Lägg in klientanropet, omvandla varje rad från jobbet med `dict(row.items())` och skicka listan till `to_sales_frame`. Sätt `DATA_SOURCE=bigquery` i `.env` och starta om Streamlit.
+### 6C. Implementera frågan i Python
 
-**Kontrollera resultatet.** Källan ska visa **Google BigQuery (EU)**. Jämför de tre nyckeltalen, diagrammen och tabellen med det lokala resultatet. Vid ett molnfel visas ett felmeddelande. Du väljer själv när du vill byta tillbaka till `DATA_SOURCE=local` och starta om.
+Öppna [data_source.py](data_source.py) och hitta `def load_bigquery(settings:`. Det finns ett `try`-block med `raise LabStep(...)` under kommentarerna för TODO 6.
 
-<details>
-<summary>Behöver du hjälp? Fyll i try-blocket och kontrollera tabellen</summary>
-
-Lägg följande där `raise LabStep(...)` står inne i `try` och behåll de befintliga `except`-blocken.
+**Ersätt endast raden `raise LabStep(...)` med följande kod.** Behåll `try`, befintliga `except`-block och all kod ovanför. Raderna i kodblocket visas med indrag som passar **inuti `try`-blocket**.
 
 ```python
-with bigquery.Client(project=settings.project, location=LOCATION) as client:
-    job = client.query(sql, location=LOCATION, job_config=job_config, timeout=30)
-    records = [dict(row.items()) for row in job.result(timeout=60)]
-return to_sales_frame(records)
+        with bigquery.Client(project=settings.project, location=LOCATION) as client:
+            job = client.query(sql, location=LOCATION, job_config=job_config, timeout=30)
+            records = [dict(row.items()) for row in job.result(timeout=60)]
+        return to_sales_frame(records)
 ```
 
-`records` behöver skapas innan du lämnar `with`-blocket. `return` ligger i `try`-blocket, men på samma nivå som `with`. Vill du läsa samma fråga i BigQuery Studio, ersätt `{table_id}` i [sales_summary.sql](sales_summary.sql) med `systementor-bigquery-lab.course_analytics.sales` och behåll backticks runt tabellnamnet.
+**Förstå koden:**
 
-</details>
+| Kod | Varför behövs den? |
+| --- | --- |
+| `bigquery.Client(...)` | Skapar en klient som kommunicerar med BigQuery via Googles Pythonbibliotek. |
+| `project=settings.project` | Väljer kursens Google Cloud-projekt. |
+| `location=LOCATION` | Använder platsen `EU`, där kursens data finns. |
+| `with ... as client:` | Ser till att klientens resurser stängs när blocket är klart. |
+| `client.query(sql, ...)` | Skickar SQL-frågan till BigQuery och skapar ett query job. |
+| `job_config=job_config` | Använder den redan förberedda konfigurationen, inklusive en gräns på 100 MiB debiterbar datamängd för frågan. |
+| `job.result(timeout=60)` | Väntar på att BigQuery ska ge tillbaka resultatraderna. |
+| `dict(row.items())` | Gör om en resultatrad till en Python-dictionary. |
+| `[... for row in ...]` | Bygger en lista av dictionaries, samma slags struktur som vid lokal JSON-inläsning. |
+| `return to_sales_frame(records)` | Återanvänder funktionen från steg 2 för att kontrollera datan och skapa en DataFrame. |
+
+`records` skapas **inne i `with`-blocket**. `return` ligger **efter `with` men fortfarande inne i `try`**. På så sätt använder vi även den befintliga felhanteringen i `except`-blocken.
+
+SQL-frågan finns redan i [sales_summary.sql](sales_summary.sql). Python läser och förbereder den med kursens tabellnamn. Du behöver inte skriva SQL-frågan själv.
+
+### 6D. Välj molnläge och kontrollera resultatet
+
+Öppna `.env` och ändra raden till:
+
+```dotenv
+DATA_SOURCE=bigquery
+```
+
+Kontrollera att värdena för `BQ_PROJECT_ID`, `BQ_DATASET` och `BQ_TABLE` motsvarar kursens resurser i tabellen ovan. Spara och starta om Streamlit:
+
+```bash
+python -m streamlit run app.py
+```
+
+Nu ska det stå **Datakälla: Google BigQuery (EU)**. Jämför nyckeltalen, diagrammen och tabellen med det lokala läget. Resultaten ska vara desamma eftersom båda datakällorna använder samma analysunderlag. Streamlit kan återanvända ett BigQuery-resultat i upp till fem minuter för samma konfiguration.
+
+**Vill du återgå till grundlabben?** Ändra `.env` tillbaka till:
+
+```dotenv
+DATA_SOURCE=local
+```
+
+Spara och starta om Streamlit. En redan definierad terminalvariabel `DATA_SOURCE` kan ha företräde framför värdet i `.env`.
+
+**Koppling till helheten:** **BigQuery → SQL-resultat → Python → pandas → Streamlit → webbläsare.** Endast hämtningen ändras; dashboarden återanvänds.
+
+---
 
 ## 7. Kontrollera förståelsen och fortsätt med projektet
 
-- Vad gör BigQuery med försäljningsraderna?
-- Varför passar MySQL för att registrera en order? Vad gör analysfrågan i BigQuery?
-- Vad gör `COUNT`, `GROUP BY` och `SUM`?
-- Vilka uppgifter hämtar Python? Vad gör pandas med dem? Vad visar Streamlit?
-- Vilken liknande analys skulle kunna hjälpa någon i ditt eget projekt?
+Du behöver inte skriva in svar någonstans. Stanna upp och försök besvara följande frågor med egna ord:
 
-**Vad kan vi lära oss av försäljningsdatan?** Vilka månader ligger högst i månadsdiagrammet? Vad visar staplarna, och vilken annan information skulle behövas för att förklara varför omsättningen är högre just då? Använd frågan som egen reflektion.
+1. Vad gör BigQuery med försäljningstransaktionerna, och varför är det ett analysbehov snarare än en vanlig orderregistrering?
+2. Varför kan MySQL vara lämpligt för att registrera och uppdatera en beställning, medan BigQuery passar för omfattande analys av historiska beställningar?
+3. Vad gör `COUNT`, `SUM` och `GROUP BY` i det här exemplet?
+4. Varför innehåller JSON-filen **36 rader** trots att den representerar **480 transaktioner**?
+5. Vad ansvarar Python för? Vad gör pandas respektive Streamlit?
+6. Hur skulle ett liknande analysbehov kunna se ut i ett system inom din egen domän?
 
-Fortsätt med ditt individuella projekt. I den obligatoriska **PDF-projektrapporten** beskriver du vad BigQuery används till, vad dataset och tabell är, en analysfråga från din domän och hur den skiljer sig från det dagliga arbetet i projektets MySQL-databas. Följ den fastställda projektbeskrivningen. Den skrivna förklaringen räcker för den delen av rapporten.
+**Ett exempel på ett resonemang:** MySQL kan lagra en bokning och uppdatera dess status. Ett företag skulle kunna använda BigQuery för att analysera flera års bokningar och se vilka rumstyper som ger högst omsättning per månad. Python kan hämta ett sammanställt resultat och Streamlit visa det i en dashboard. Det betyder inte att alla bokningssystem behöver BigQuery; valet beror på datamängd och analysbehov.
 
-**Frivillig fördjupning.** När dashboarden fungerar kan du prova att filtrera månadsdiagrammet på en kategori och jämföra staplarna med motsvarande tabellrader.
+**Fortsätt sedan med ditt individuella projekt.** En reflektion om BigQuery ingår i den obligatoriska PDF-projektrapporten, men **den fastställda projektuppgiftens dokument styr exakt vad du ska skriva och hur det bedöms**. Den här laborationen skapar inga nya rapportkrav.
 
-## Om något strular
+<details>
+<summary>Frivillig fördjupning: Hur skulle du förändra en visualisering?</summary>
 
-| Symtom | Kontroll |
+Om din dashboard fungerar kan du fundera på hur ett filter för en viss produktkategori skulle påverka månadsdiagrammet. Vilka rader skulle ingå i sammanställningen? Du behöver inte implementera ett filter för att vara färdig med grundlabben.
+
+</details>
+
+---
+
+## Om något inte fungerar
+
+Börja med att läsa felmeddelandet. Det brukar ange om felet gäller miljön, en saknad funktion, ett indrag eller åtkomsten till datakällan.
+
+| Symtom | Vad kan du kontrollera? |
 | --- | --- |
-| `gcloud: command not found` | Öppna en ny terminal. Följ annars dag 11:s installationsguide och kör `gcloud --version`. |
-| ADC saknas eller Google-kontot är fel | Kör `gcloud auth application-default login` med kontot du angav privat i Omniway. En redan satt `GOOGLE_APPLICATION_CREDENTIALS` kan ge en annan ADC-konfiguration företräde. Kontrollera med läraren utan att dela filen. |
-| `bigquery.tables.getData` eller nekad läsning | Kontrollera ADC-kontot och be Marcus kontrollera läsrätten till `course_analytics`. |
-| `bigquery.jobs.create` saknas | Be Marcus kontrollera rätten att köra frågejobb i `systementor-bigquery-lab`. |
-| Fel om quota project eller `serviceusage.services.use` | Ett tidigare valt kvotprojekt kan följa med inloggningen. Ta upp feltypen med Marcus. |
-| Tabell hittas inte eller platsen avviker | Kontrollera projekt, dataset, tabellnamn och `EU` med läraren. |
-| Python hittar inte ett paket | Aktivera `.venv` och kör `python -m pip install -r requirements.txt`. Använd samma tolk för Streamlit och testkontrollen. |
-| Streamlit visar inga data | Följ meddelandet på sidan, kontrollera TODO-stegen och kör `python -m pytest`. I molnläge kan du själv välja lokal data i `.env`. |
-| Fel datakälla visas | Kontrollera `DATA_SOURCE` i `.env` och starta om appen. En terminalvariabel med samma namn har företräde. |
+| `ModuleNotFoundError` eller ett paket saknas | Kontrollera att `.venv` är aktiv och kör `python -m pip install -r requirements.txt`. Använd samma Python-tolk som i VS Code. |
+| Appen säger att steg 2 återstår | Kontrollera att både `to_sales_frame()` och `load_local()` är färdiga, och att filen är sparad. |
+| Appen säger att steg 3 återstår | Kontrollera `sales_metrics()` och att du använder rätt kolumnnamn och `.sum()`. |
+| Appen visar bara text, inte diagram | Kontrollera `show_dashboard()` i `app.py` och att det tillfälliga `st.info(...)` är ersatt. |
+| `IndentationError` | Jämför indragen: fyra mellanslag inne i en funktion och åtta inne i ett `with`-block i `show_dashboard()`. |
+| Streamlit visar fel datakälla | Kontrollera `DATA_SOURCE=local` eller `DATA_SOURCE=bigquery` i `.env`. Starta om appen. Terminalvariabler kan ha företräde. |
+| `gcloud: command not found` | Öppna en ny terminal. Om kommandot fortfarande saknas, följ installationsguiden för Google Cloud CLI. Detta behövs bara för frivilligt steg 6. |
+| ADC saknas eller fel konto används | Kör `gcloud auth application-default login` med rätt konto. En satt `GOOGLE_APPLICATION_CREDENTIALS`-variabel kan välja en annan credentials-fil. Dela aldrig filen. |
+| `bigquery.tables.getData` eller nekad läsåtkomst | Be läraren kontrollera att ditt Google-konto har läsåtkomst till `course_analytics`. |
+| `bigquery.jobs.create` saknas | Be läraren kontrollera att du får starta query jobs i `systementor-bigquery-lab`. |
+| Quota project eller `serviceusage.services.use` ger fel | Kontakta läraren med **felmeddelandets text**, inte med credentials. Ett tidigare kvotprojekt kan behöva ses över. |
+| BigQuery hittar inte tabellen eller regionen är fel | Kontrollera projekt, dataset, tabellnamn och `EU` i konfigurationen. |
+| En BigQuery-fråga misslyckas | Kontrollera konto och behörigheter, välj vid behov `DATA_SOURCE=local` och fortsätt med grundlabben. |
+
+**Kom ihåg:** Det centrala är att förstå **var datan kommer ifrån, hur den sammanställs och hur vi kan presentera den**. Du behöver inte lära dig alla nya biblioteksanrop utantill.
