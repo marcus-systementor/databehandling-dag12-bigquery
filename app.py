@@ -24,10 +24,13 @@ def sek(value: int | float) -> str:
 
 
 def show_dashboard(frame: pd.DataFrame, totals: dict[str, int | float]) -> None:
-    # TODO 4B: Display the three metrics.
-    # TODO 4C: Group revenue by month and draw the first bar chart.
-    # TODO 4D: Group revenue by category and draw the second bar chart.
-    # TODO 4E: Display the month-category rows in a table.
+    # Step 4A: Display the three summary metrics.
+    # Step 4B: Display monthly revenue in a bar chart.
+    # Step 4C: Display revenue by product category.
+    # Step 4D: Display the sales data in a table.
+
+    # Replace this placeholder with the code from README step 4A.
+    # Add the remaining steps below it.
     st.info("Försäljningsdata är inlästa. Slutför visualiseringarna i steg 4 i README.")
 
 
